@@ -140,7 +140,6 @@ namespace RFIDInventario.Server.Controllers
                 await _hubContext.Clients.Group(idTienda)
                     .SendAsync("EstadoTiendaActualizado", new { idTienda, estado = nuevoEstado });
 
-                // Envío específico para Android (payload string) — mantiene compatibilidad
                 if (string.Equals(nuevoEstado, "Cerrado", StringComparison.OrdinalIgnoreCase))
                 {
                     Console.WriteLine($"[SignalR] Enviando evento Cerrar al grupo {idTienda}");
@@ -154,9 +153,7 @@ namespace RFIDInventario.Server.Controllers
                     await _hubContext.Clients.All.SendAsync("Iniciar", idTienda);
                 }
 
-                // --- FALLBACK TEMPORAL
-                //Console.WriteLine($"[SignalR] Envío fallback a Clients.All.Cerrar (DEBUG)");
-                //await _hubContext.Clients.All.SendAsync("Cerrar", idTienda);
+                
             }
             catch (Exception ex)
             {

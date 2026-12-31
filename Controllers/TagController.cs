@@ -96,5 +96,79 @@ namespace RFIDInventario.Server.Controllers
 
             return Ok(tags);
         }
+
+        // GET: tag/por-ean/{idTienda}/{ean}
+        /*[HttpGet("por-ean/{idTienda}/{ean}")]
+        public async Task<IActionResult> GetTagsPorEan(string idTienda, string ean)
+        {
+            if (string.IsNullOrWhiteSpace(ean))
+                return BadRequest(new { Message = "EAN requerido." });
+
+            var epcs = await _context.TagTienda
+                .Where(t => t.IdTienda == idTienda && t.Ean == ean)
+                .Select(t => t.Tag)
+                .Distinct()
+                .ToListAsync();
+
+            if (!epcs.Any())
+                return NotFound(new { Message = "No se encontraron tags para este EAN." });
+
+            return Ok(epcs);
+        }*/
+
+        /* [HttpGet("por-ean/{idTienda}/{ean}")]
+         public async Task<IActionResult> GetTagsPorEan(string idTienda, string ean)
+         {
+             if (string.IsNullOrWhiteSpace(ean))
+                 return BadRequest(new { Message = "EAN requerido." });
+
+             ean = ean.Trim();           // CLAVE
+             idTienda = idTienda.Trim();
+
+             var epcs = await _context.TagTienda
+                 .Where(t => t.IdTienda.Trim() == idTienda &&
+                             t.Ean.Trim() == ean)
+                 .Select(t => t.Tag)
+                 .Distinct()
+                 .ToListAsync();
+
+             if (!epcs.Any())
+                 return NotFound(new { Message = "No se encontraron tags para este EAN." });
+
+             return Ok(epcs);
+         }
+        */
+
+        [HttpGet("por-ean/{idTienda}/{ean}")]
+        public async Task<IActionResult> GetTagsPorEan(string idTienda, string ean)
+        {
+            if (string.IsNullOrWhiteSpace(ean))
+                return BadRequest(new { Message = "EAN requerido." });
+
+            ean = ean.Trim();
+            idTienda = idTienda.Trim();
+
+            var resultado = await (
+                from tag in _context.TagTienda
+                join prod in _context.Productos
+                    on tag.Ean.Trim() equals prod.Codigo.Trim()
+                where tag.IdTienda.Trim() == idTienda
+                      && tag.Ean.Trim() == ean
+                select new
+                {
+                    epc = tag.Tag,
+                    nombreProducto = prod.Nombre
+                }
+            )
+            .Distinct()
+            .ToListAsync();
+
+            if (!resultado.Any())
+                return NotFound(new { Message = "No se encontraron tags para este EAN." });
+
+            return Ok(resultado);
+        }
+
+
     }
 }

@@ -15,7 +15,7 @@ namespace RFIDInventario.Server.Controllers
             _usuarioTiendaService = usuarioTiendaService;
         }
 
-        // 🔹 GET: api/UsuarioTienda/usuario/6
+        //GET: api/UsuarioTienda/usuario/6
         [HttpGet("usuario/{usuarioId}")]
         public async Task<IActionResult> ObtenerTiendasPorUsuario(int usuarioId)
         {
@@ -23,7 +23,7 @@ namespace RFIDInventario.Server.Controllers
             return Ok(tiendas);
         }
 
-        // 🔹 POST: api/UsuarioTienda/asignar
+        // POST: api/UsuarioTienda/asignar
         [HttpPost("asignar")]
         public async Task<IActionResult> AsignarTienda([FromBody] AsignarTiendaDto dto)
         {
@@ -40,7 +40,7 @@ namespace RFIDInventario.Server.Controllers
             return Ok(result);
         }
 
-        // 🔹 DELETE: api/UsuarioTienda/5
+        //DELETE: api/UsuarioTienda/5
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> EliminarAsignacion(int id)
         {
@@ -51,7 +51,7 @@ namespace RFIDInventario.Server.Controllers
             return NoContent();
         }
 
-        // 🔹 DELETE: api/UsuarioTienda/correo?correoUsuario=user@correo.com&tiendaCodigo=T001
+        //DELETE: api/UsuarioTienda/correo?correoUsuario=user@correo.com&tiendaCodigo=T001
         [HttpDelete("correo")]
         public async Task<IActionResult> EliminarAsignacionPorCorreo(
             [FromQuery] string correoUsuario,
@@ -68,7 +68,7 @@ namespace RFIDInventario.Server.Controllers
         }
     }
 
-    // 🔸 DTO limpio para evitar exponer campos innecesarios
+    //DTO limpio para evitar exponer campos innecesarios
     public class AsignarTiendaDto
     {
         public int UsuarioId { get; set; }

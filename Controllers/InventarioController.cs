@@ -19,6 +19,8 @@ namespace RFIDInventario.Server.Controllers
         [HttpGet("{idTienda}")]
         public async Task<IActionResult> GetProductosPorTienda(string idTienda)
         {
+            Console.WriteLine($"[GET ProductosPorTienda] Inicio - idTienda: {idTienda}");
+
             var query = from inv in _context.InventarioTeorico
                         join tie in _context.Tiendas on inv.IdTienda equals tie.Codigo
                         join pro in _context.Productos on inv.IdProducto equals pro.Codigo
@@ -38,6 +40,9 @@ namespace RFIDInventario.Server.Controllers
                         };
 
             var productosConInventario = await query.ToListAsync();
+
+            Console.WriteLine($"[GET ProductosPorTienda] Resultado count: {productosConInventario.Count}");
+
 
             return Ok(productosConInventario);
         }
@@ -67,6 +72,8 @@ namespace RFIDInventario.Server.Controllers
         [HttpGet("comparacion/{idTienda}")]
         public async Task<IActionResult> GetComparacionInventario(string idTienda)
         {
+            Console.WriteLine($"[GET Comparacion] Inicio - idTienda: {idTienda}");
+
             var teoricoQuery = from inv in _context.InventarioTeorico
                                where inv.IdTienda == idTienda
                                join pro in _context.Productos on inv.IdProducto equals pro.Codigo 
@@ -97,6 +104,9 @@ namespace RFIDInventario.Server.Controllers
                 .Union(fisicoQuery)
                 .ToListAsync();
 
+            Console.WriteLine($"[GET Comparacion] Registros union: {union.Count}");
+
+
             var resultado = union
                 .GroupBy(x => new { x.IdProducto, x.Nombre, x.Categoria })
                 .Select(g =>
@@ -118,6 +128,9 @@ namespace RFIDInventario.Server.Controllers
                         Adicionales =teorico == 0 && fisico > 0 ? fisico: 0
                     };
                 }).ToList();
+
+            Console.WriteLine($"[GET Comparacion] Resultado final: {resultado.Count}");
+
 
             return Ok(resultado);
         }
@@ -153,7 +166,7 @@ namespace RFIDInventario.Server.Controllers
         [HttpGet("detalleCategoria/{idTienda}/{categoria}")]
         public async Task<IActionResult> GetDetalleCategoria(string idTienda, string categoria)
         {
-            // 1️⃣ Productos teóricos (con stock físico inicial 0)
+            //  Productos teóricos con stock físico inicial 0
             var teoricoQuery = from inv in _context.InventarioTeorico
                                where inv.IdTienda == idTienda
                                join pro in _context.Productos on inv.IdProducto equals pro.Codigo
@@ -167,7 +180,7 @@ namespace RFIDInventario.Server.Controllers
                                    StockFisico = 0
                                };
 
-            // 2️⃣ Productos físicos (con stock teórico inicial 0)
+            //Productos físicos (con stock teórico inicial 0
             var fisicoQuery = from inv in _context.InventarioFisico
                               where inv.IdTienda == idTienda
                               join pro in _context.Productos on inv.IdProducto equals pro.Codigo
@@ -181,12 +194,12 @@ namespace RFIDInventario.Server.Controllers
                                   StockFisico = inv.CantidadLeida
                               };
 
-            // 3️⃣ Unir ambos conjuntos
+            //  Unir ambos conjuntos
             var union = await teoricoQuery
                 .Union(fisicoQuery)
                 .ToListAsync();
 
-            // 4️⃣ Agrupar y consolidar
+            // Agrupar y consolidar
             var resultado = union
                 .GroupBy(x => new { x.IdProducto, x.Producto, x.Categoria })
                 .Select(g =>
@@ -219,19 +232,27 @@ namespace RFIDInventario.Server.Controllers
         [HttpPost("cargarTeorico")]
         public async Task<IActionResult> CargarInventarioTeorico([FromServices] IHubContext<NotificationHub> hubContext)
         {
+            Console.WriteLine("[POST cargarTeorico] Inicio");
+
             try
             {
 
                 await _context.Database.ExecuteSqlRawAsync("EXEC CARGAR_INVENTARIO_TEORICO");
-                
+                Console.WriteLine("[POST cargarTeorico] SP ejecutado correctamente");
+
+
                 //Notificar a todos los clientes que el inventario ha cambiado
                 await hubContext.Clients.All.SendAsync("InventarioActualizado");
+                Console.WriteLine("[POST cargarTeorico] Evento SignalR enviado");
+
 
 
                 return Ok(new { mensaje = "Inventario teórico cargado correctamente" });
             }
             catch (Exception ex)
             {
+                Console.WriteLine($"[POST cargarTeorico] ERROR: {ex.Message}");
+
                 return StatusCode(500, new { mensaje = "Error al cargar inventario teórico", error = ex.Message });
             }
         }
@@ -281,19 +302,28 @@ namespace RFIDInventario.Server.Controllers
             [FromBody] ReinicioRequest request,
             [FromServices] IHubContext<NotificationHub> hubContext)
         {
-                try
-                {
+            Console.WriteLine($"[POST reiniciar] Inicio - idTienda: {request?.IdTienda}");
+
+            try
+            {
                     string idTienda = request.IdTienda;
                     var inventarioService = new InventarioService(_context);
                     inventarioService.Reiniciar(idTienda);
 
-                    await hubContext.Clients.All.SendAsync("Reiniciar", idTienda);
+                Console.WriteLine("[POST reiniciar] Lógica de reinicio ejecutada");
 
-                    return Ok(new { mensaje = $"Inventario reiniciado para tienda {idTienda}" });
+
+                await hubContext.Clients.All.SendAsync("Reiniciar", idTienda);
+                Console.WriteLine("[POST reiniciar] Evento SignalR enviado");
+
+
+                return Ok(new { mensaje = $"Inventario reiniciado para tienda {idTienda}" });
                 }
                 catch (Exception ex)
                 {
-                    return StatusCode(500, new { error = ex.Message });
+                Console.WriteLine($"[POST reiniciar] ERROR: {ex.Message}");
+
+                return StatusCode(500, new { error = ex.Message });
                 }
         }
 
@@ -324,21 +354,26 @@ namespace RFIDInventario.Server.Controllers
         public async Task<IActionResult> ReiniciarInventarioCategoria(string idTienda, string categoria,
             [FromServices] IHubContext<NotificationHub> hubContext)
         {
-            
+            Console.WriteLine($"[POST reiniciarCategoria] Inicio - tienda: {idTienda}, categoria: {categoria}");
+
+
             try
             {
-                // Ejecutar el procedimiento almacenado
                 await _context.Database.ExecuteSqlRawAsync(
                     "EXEC ReiniciarInventarioCategoria @p0, @p1", idTienda, categoria);
+                Console.WriteLine("[POST reiniciarCategoria] SP ejecutado");
 
-                //await hubContext.Clients.All.SendAsync("InventarioReiniciadoPorCategoria", categoria);
-                // ⬇️ Enviar ambos parámetros para que el móvil filtre por tienda y sepa la categoría
+
                 await hubContext.Clients.All.SendAsync("InventarioReiniciadoPorCategoria", idTienda, categoria);
+                Console.WriteLine("[POST reiniciarCategoria] Evento SignalR enviado");
+
 
                 return Ok(new { mensaje = $"Inventario de categoría {categoria} reiniciado correctamente desde SignalR." });
             }
             catch (Exception ex)
             {
+                Console.WriteLine($"[POST reiniciarCategoria] ERROR: {ex.Message}");
+ 
                 return StatusCode(500, new { error = ex.Message });
             }
         }
@@ -554,7 +589,7 @@ namespace RFIDInventario.Server.Controllers
                                    StockFisico = 0
                                };
 
-            // Producto en inventario físico (por si no existe en teórico)
+            // Producto en inventario físico
             var fisicoQuery = from inv in _context.InventarioFisico
                               where inv.IdTienda == idTienda && inv.IdProducto == idProducto
                               join tie in _context.Tiendas on inv.IdTienda equals tie.Codigo
@@ -641,17 +676,24 @@ namespace RFIDInventario.Server.Controllers
         public async Task<IActionResult> ReiniciarInventarioProducto(string idTienda, string idProducto,
             [FromServices] IHubContext<NotificationHub> hubContext)
         {
+            Console.WriteLine($"[POST reiniciarProducto] Inicio - tienda: {idTienda}, producto: {idProducto}");
+
             try
             {
-                // Ejecutar el procedimiento almacenado para reiniciar el inventario del producto
                 await _context.Database.ExecuteSqlRawAsync(
                     "EXEC ReiniciarInventarioProducto @p0, @p1", idTienda, idProducto);
+                Console.WriteLine("[POST reiniciarProducto] SP ejecutado");
+
 
                 await hubContext.Clients.All.SendAsync("InventarioReiniciadoPorProducto", idProducto);
+                Console.WriteLine("[POST reiniciarProducto] Evento SignalR enviado");
+
                 return Ok(new { mensaje = $"Inventario del producto {idProducto} en tienda {idTienda} reiniciado correctamente desde SignalR AFP." });
             }
             catch (Exception ex)
             {
+                Console.WriteLine($"[POST reiniciarProducto] ERROR: {ex.Message}");
+Console.WriteLine(ex.ToString());
                 return StatusCode(500, new { error = ex.Message });
             }
         }
@@ -662,6 +704,8 @@ namespace RFIDInventario.Server.Controllers
         [HttpGet("tagsProducto/{idTienda}/{idProducto}")]
         public async Task<IActionResult> GetTagsPorProducto(string idTienda, string idProducto)
         {
+            Console.WriteLine($"[GET tagsProducto] Inicio - tienda: {idTienda}, producto: {idProducto}");
+
             var tags = await _context.TagTienda
                 .Where(t => t.IdTienda == idTienda && t.Ean == idProducto)
                 .Select(t => new
@@ -671,6 +715,9 @@ namespace RFIDInventario.Server.Controllers
                 })
                 .OrderByDescending(t => t.Fecha)
                 .ToListAsync();
+
+            Console.WriteLine($"[GET tagsProducto] Resultado count: {tags.Count}");
+
 
             return Ok(tags);
         }

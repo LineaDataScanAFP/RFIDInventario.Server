@@ -98,8 +98,8 @@ namespace RFIDInventario.Server.Services
         {
             Console.WriteLine($"Archivo modificado: {e.FullPath}");
             //ProcesarArchivo(e);
-            await Task.Delay(500); // Pequeña espera para que el archivo termine de guardarse
-            await Task.Run(() => ProcesarArchivo(e)); // Ejecuta y espera la actualización
+            await Task.Delay(500); 
+            await Task.Run(() => ProcesarArchivo(e)); 
 
         }
 
@@ -116,7 +116,7 @@ namespace RFIDInventario.Server.Services
 
             if (fileSettings != null)
             {
-                // Asignar servicio según el archivo
+                // Asignar servicio
                 switch (modo)
                 {
                     case "inventario_teorico":
@@ -136,7 +136,6 @@ namespace RFIDInventario.Server.Services
                 {
                     try
                     {
-                        // Leo todas las líneas y salto las vacías
                         var lines = File.ReadAllLines(e.FullPath)
                                         .Where(l => !string.IsNullOrWhiteSpace(l))
                                         .ToArray();
@@ -150,12 +149,10 @@ namespace RFIDInventario.Server.Services
                             return;
                         }
 
-                        // Determinar separador y columna de IdTienda
                         var separator = fileSettings.FileSeparator ?? ",";
                         var header = lines[0].Split(separator);
                         int idTiendaIndex = -1;
 
-                        // Intentamos encontrar columna con nombre parecido a IdTienda en FileParams
                         var idParam = fileSettings.FileParams?.FirstOrDefault(p => p.ColumnName.Equals("IdTienda", StringComparison.OrdinalIgnoreCase)
                                                                                   || p.ColumnName.Equals("idtienda", StringComparison.OrdinalIgnoreCase)
                                                                                   || p.ColumnName.Equals("tienda", StringComparison.OrdinalIgnoreCase));
@@ -165,7 +162,7 @@ namespace RFIDInventario.Server.Services
                         }
                         else
                         {
-                            // fallback: buscar en header por nombres comunes
+                            // fallbackbuscar en header  nombres comunes
                             for (int i = 0; i < header.Length; i++)
                             {
                                 var h = header[i].Trim().ToLower();
@@ -185,8 +182,7 @@ namespace RFIDInventario.Server.Services
                             return;
                         }
 
-                        // Extraer lista de tiendas únicas desde las líneas (si header está presente, saltarlo)
-                        var dataLines = lines.Skip(1); // asumimos que hay header
+                        var dataLines = lines.Skip(1); 
                         var tiendasEnArchivo = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                         foreach (var line in dataLines)
@@ -208,7 +204,6 @@ namespace RFIDInventario.Server.Services
                             return;
                         }
 
-                        // Consultar la base de datos si alguna de esas tiendas está ABIERTO
                         var tiendasList = tiendasEnArchivo.ToList();
 
                         var tiendasAbiertas = await dbContext.Tiendas
@@ -240,11 +235,9 @@ namespace RFIDInventario.Server.Services
                 }
 
                 //******************************************************************
-                // ⚠️ IMPORTANTE: Solo llamar CargaCsv si NO es inventario_teorico
-                // El procedimiento almacenado CARGAR_INVENTARIO_TEORICO ya hace el BULK INSERT
+                
                 if (!string.Equals(modo, "inventario_teorico", StringComparison.OrdinalIgnoreCase))
                 {
-                    // 1️⃣ Procesar CSV para otros archivos (productos, tiendas, etc.)
                     fileSettings.Service?.CargaCsv(e.FullPath, fileSettings.FileSeparator, fileSettings.FileParams);
                 }
                 else
@@ -252,14 +245,12 @@ namespace RFIDInventario.Server.Services
                     Console.WriteLine("Saltando CargaCsv para inventario_teorico - el procedimiento almacenado maneja la carga");
                 }
 
-                // 2️⃣ Ejecutar el procedimiento almacenado (solo para inventario_teorico)
                 if (string.Equals(modo, "inventario_teorico", StringComparison.OrdinalIgnoreCase))
                 {
                     await dbContext.Database.ExecuteSqlRawAsync("EXEC CARGAR_INVENTARIO_TEORICO");
                     Console.WriteLine("Procedimiento almacenado CARGAR_INVENTARIO_TEORICO ejecutado exitosamente");
                 }
 
-                // 3️⃣ Mover el archivo a una carpeta de respaldo
                 var backupDir = Path.Combine(Path.GetDirectoryName(e.FullPath) ?? ".", "Procesados");
                 if (!Directory.Exists(backupDir))
                     Directory.CreateDirectory(backupDir);
@@ -268,7 +259,6 @@ namespace RFIDInventario.Server.Services
                 File.Move(e.FullPath, backupPath, overwrite: true);
                 Console.WriteLine($"Archivo movido a: {backupPath}");
 
-                // 4️⃣ Notificar a todos los clientes (solo para inventario_teorico)
                 if (string.Equals(modo, "inventario_teorico", StringComparison.OrdinalIgnoreCase))
                 {
                     await _hubContext.Clients.All.SendAsync("InventarioActualizado");
@@ -279,20 +269,17 @@ namespace RFIDInventario.Server.Services
 
 
 
-        // Event handler cuando un archivo es eliminado
         private void OnFileDeleted(object sender, FileSystemEventArgs e)
         {
             Console.WriteLine($"Archivo eliminado: {e.FullPath}");
 
         }
 
-        // Sobrecarga: recibe sólo la ruta (mantiene compatibilidad)
         private void MoveToRejected(string filePath)
         {
             MoveToRejected(filePath, "Rechazado");
         }
 
-        // Nueva sobrecarga: recibe ruta + motivo (más útil para logging)
         private void MoveToRejected(string filePath, string reason)
         {
             try
@@ -317,7 +304,6 @@ namespace RFIDInventario.Server.Services
                 }
                 catch
                 {
-                    // si falla el escrito del motivo, no bloqueamos el flujo principal
                 }
 
                 Console.WriteLine($"Archivo rechazado movido a: {rejectPath}. Razon: {reason}");

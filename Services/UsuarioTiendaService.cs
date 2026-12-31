@@ -17,7 +17,6 @@ namespace RFIDInventario.Server.Services
             _hubContext = hubContext;
         }
 
-        // 🔹 Obtener las tiendas de un usuario, incluyendo correos
         public async Task<List<object>> ObtenerTiendasPorUsuario(int usuarioId)
         {
             return await _context.UsuariosTiendas
@@ -39,7 +38,6 @@ namespace RFIDInventario.Server.Services
         }
 
 
-        // 🔹 Asignar tienda a un usuario
         public async Task<object> AsignarTienda(int usuarioId, string tiendaCodigo, string rol, int? asignadoPorId)
         {
             var asignacion = new UsuariosTiendas
@@ -54,7 +52,6 @@ namespace RFIDInventario.Server.Services
             _context.UsuariosTiendas.Add(asignacion);
             await _context.SaveChangesAsync();
 
-            // Correos para respuesta
             var usuario = await _context.Usuarios.FindAsync(usuarioId);
             var asignador = asignadoPorId.HasValue ? await _context.Usuarios.FindAsync(asignadoPorId) : null;
 
@@ -74,7 +71,6 @@ namespace RFIDInventario.Server.Services
             return result;
         }
 
-        // 🔹 Eliminar asignación por ID
         public async Task<bool> EliminarAsignacion(int id)
         {
             var asignacion = await _context.UsuariosTiendas.FindAsync(id);
@@ -88,7 +84,6 @@ namespace RFIDInventario.Server.Services
             return true;
         }
 
-        // 🔹 Eliminar asignación por correo (y opcionalmente tienda)
         public async Task<bool> EliminarAsignacionPorCorreo(string correoUsuario, string? tiendaCodigo = null)
         {
             var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Correo == correoUsuario);
@@ -107,7 +102,6 @@ namespace RFIDInventario.Server.Services
             _context.UsuariosTiendas.RemoveRange(asignaciones);
             await _context.SaveChangesAsync();
 
-            // Notificar todas las eliminaciones
             foreach (var asignacion in asignaciones)
                 await _hubContext.Clients.All.SendAsync("TiendaDesasignada", asignacion.Id);
 

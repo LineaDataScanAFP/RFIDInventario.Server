@@ -13,25 +13,21 @@ namespace RFIDInventario.Server.Services
             _context = context;
         }
 
-        // Obtener todos los usuarios
         public async Task<List<Usuario>> GetAllUsuariosAsync()
         {
             return await _context.Usuarios.ToListAsync();
         }
 
-        // Buscar usuario por ID
         public async Task<Usuario?> GetUsuarioByIdAsync(int id)
         {
             return await _context.Usuarios.FindAsync(id);
         }
 
-        // Buscar usuario por correo
         public async Task<Usuario?> GetUsuarioByCorreoAsync(string correo)
         {
             return await _context.Usuarios.FirstOrDefaultAsync(u => u.Correo == correo);
         }
 
-        // Crear usuario
         public async Task<Usuario> AddUsuarioAsync(Usuario usuario)
         {
             _context.Usuarios.Add(usuario);
@@ -39,7 +35,6 @@ namespace RFIDInventario.Server.Services
             return usuario;
         }
 
-        // Actualizar usuario
         public async Task<bool> UpdateUsuarioAsync(Usuario usuario)
         {
             var existingUsuario = await _context.Usuarios.FindAsync(usuario.Id);
@@ -55,7 +50,6 @@ namespace RFIDInventario.Server.Services
             return true;
         }
 
-        // Eliminar usuario
         public async Task<bool> DeleteUsuarioAsync(int id)
         {
             var usuario = await _context.Usuarios.FindAsync(id);

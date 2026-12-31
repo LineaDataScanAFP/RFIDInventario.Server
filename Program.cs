@@ -8,6 +8,9 @@ using RFIDInventario.Server.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+//logs n8n
+builder.Logging.AddProvider(new HttpLoggerProvider());
+
 
 //**************************** CONFIGURACIÓN PERSONALIZADA ****************************//
 
@@ -59,7 +62,8 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(
                 "http://localhost:4200",
                 "https://localhost:4200",
-                "http://localhost:80"
+                "http://localhost:80",
+                "https://localhost/rfid"
             )
             .AllowAnyMethod()
             .AllowAnyHeader()

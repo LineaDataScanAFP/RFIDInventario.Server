@@ -83,12 +83,11 @@ namespace RFIDInventario.Server.Controllers
             }
             else
             {
-                // usuaro nuevo si no existe
                 var newUsuario = new Usuario
                 {
                     Correo = usuario.Correo,
                     Nombre = usuario.Nombre,
-                    Rol = "NoAutorizado",//rol por defecto y seguridad
+                    Rol = "NoAutorizado",
                     Activo = false,
                     FechaCreacion = DateTime.Now,
                     FechaActualizado = DateTime.Now

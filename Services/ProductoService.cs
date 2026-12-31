@@ -8,7 +8,6 @@ namespace RFIDInventario.Server.Services
     {
         private readonly AppDbContext _context = context;
 
-        // Método para leer el archivo y cargar los datos en la base de datos
         public void CargaCsv(string filePath, string fileSeparator, List<FileParam> fileParams)
         {
             // Verificar que el archivo existe
@@ -18,7 +17,6 @@ namespace RFIDInventario.Server.Services
                 return;
             }
 
-            // Abrir el archivo y leer línea por línea
             var lines = File.ReadLines(filePath);
             var productos = new List<Producto>();
 
@@ -26,7 +24,6 @@ namespace RFIDInventario.Server.Services
             {
                 Dictionary<string, string> dictionary = [];
                 var line = lines.ElementAt(i);
-                // Separar la línea por comas
                 var parts = line.Split(fileSeparator);
 
                 if (parts.Length != 24)
@@ -41,7 +38,6 @@ namespace RFIDInventario.Server.Services
                     dictionary[item.ColumnName] = parts[item.Position];
                 }
 
-                // Crear un objeto Producto y agregarlo a la lista
                 var producto = new Producto
                 {
                     Codigo = (string)dictionary["Codigo"],
@@ -52,7 +48,6 @@ namespace RFIDInventario.Server.Services
                 productos.Add(producto);
             }
 
-            // Guardar los datos en la base de datos
             if (productos.Count > 0)
             {
                 _context.RemoveRange(_context.InventarioTeorico);
